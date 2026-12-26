@@ -121,9 +121,12 @@ jobs:
           esac
           MOCK
           chmod +x "$HOME/bin/curl"
-          PATH="$HOME/bin:$PATH" fish update-wallpapers-ghfast.fish
+          target="$HOME/SynologyDrive/图片/我的 壁纸"
+          mkdir -p "$target"
+          (cd "$target" && PATH="$HOME/bin:$PATH" fish "$GITHUB_WORKSPACE/update-wallpapers-ghfast.fish")
+          test ! -e "$HOME/图片/壁纸/robola-wallpapers"
           test ! -e "$(cat "$HOME/staging-path")"
-          diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
+          diff -qr bundles "$target"
       - name: Publish one rolling release
         id: release
         env:
@@ -151,16 +154,19 @@ jobs:
         if: steps.release.outputs.published == 'true' && github.event.repository.private == false
         run: |
           export HOME="$RUNNER_TEMP/anonymous"
-          mkdir -p "$HOME"
+          mkdir -p "$HOME/output"
+          cd "$HOME/output"
           for attempt in 1 2 3; do
-            if fish update-wallpapers.fish; then break; fi
+            if fish "$GITHUB_WORKSPACE/update-wallpapers.fish"; then break; fi
             sleep 10
           done
-          diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
+          diff -qr "$GITHUB_WORKSPACE/bundles" .
 
       - name: Verify accelerated script against live release
         if: steps.release.outputs.published == 'true' && github.event.repository.private == false
         run: |
           export HOME="$RUNNER_TEMP/ghfast-live"
-          fish update-wallpapers-ghfast.fish Desktop
-          diff -qr bundles/Desktop "$HOME/图片/壁纸/robola-wallpapers/Desktop"
+          mkdir -p "$HOME/output"
+          cd "$HOME/output"
+          fish "$GITHUB_WORKSPACE/update-wallpapers-ghfast.fish" Desktop
+          diff -qr "$GITHUB_WORKSPACE/bundles/Desktop" Desktop

@@ -16,7 +16,7 @@ for tool in curl unzip sha256sum
     end
 end
 
-set -l root "$HOME/图片/壁纸/robola-wallpapers"
+set -l root "$PWD"
 set -l base https://github.com/gddagdda89/robola-wallpapers/releases/latest/download
 set -g wallpaper_stage (mktemp -d /tmp/robola-wallpapers.XXXXXXXX)
 or exit 1

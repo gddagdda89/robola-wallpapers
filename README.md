@@ -15,7 +15,7 @@ curl -fL https://github.com/gddagdda89/robola-wallpapers/releases/latest/downloa
 fish update-wallpapers.fish
 ```
 
-默认同步到 `~/图片/壁纸/robola-wallpapers/` 下的 Desktop、Pad、Phone。可以单独执行 `fish update-wallpapers.fish Desktop`。两个脚本都在 /tmp 下创建独立临时目录用于下载、解压和校验，退出时自动清理。所有选中包通过 SHA-256 校验后，逐张写入目标目录并原子替换同名 PNG，保留其他文件。
+两个脚本都将壁纸同步到执行命令时当前目录下的 Desktop、Pad、Phone。请先进入目标目录。即使用绝对路径调用脚本，壁纸仍会写入当前目录。可以单独执行 `fish update-wallpapers.fish Desktop`。两个脚本都在 /tmp 下创建独立临时目录用于下载、解压和校验，退出时自动清理。所有选中包通过 SHA-256 校验后，逐张写入目标目录并原子替换同名 PNG，保留其他文件。
 
 ### 可选的 ghfast 加速版
 
