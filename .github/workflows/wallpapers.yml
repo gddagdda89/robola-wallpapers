@@ -2,7 +2,7 @@ name: Render wallpapers
 on:
   push:
     branches: [main]
-    paths: ['*.py', 'requirements.txt', '.github/workflows/wallpapers.yml']
+    paths: ['*.py', 'artwork.json', 'requirements.txt', '.github/workflows/wallpapers.yml']
   workflow_dispatch:
     inputs:
       group:
@@ -34,6 +34,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends inkscape
           python -m pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m unittest -v
       - name: Render and validate
         run: |
           python generate.py --group "$GROUP"
