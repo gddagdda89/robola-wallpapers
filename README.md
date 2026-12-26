@@ -4,11 +4,24 @@
 
 用 Python 和 Inkscape 渲染蓝紫渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
+## 下载最新版
+
+[电脑](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Desktop.zip) · [平板](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Pad.zip) · [手机](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Phone.zip)
+
+在 CachyOS 的 Fish 终端执行以下命令。只需 curl、unzip 和系统常用工具，无需登录 GitHub。
+
+```fish
+curl -fL https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/update-wallpapers.fish -o update-wallpapers.fish
+fish update-wallpapers.fish
+```
+
+默认同步到 `~/图片/壁纸/robola-wallpapers/` 下的 Desktop、Pad、Phone。可以单独执行 `fish update-wallpapers.fish Desktop`。脚本先校验所有选中包的 SHA-256，再替换同名 PNG，保留其他文件。
+
 ## GitHub Actions
 
 向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
 
-进入运行详情，在 Artifacts 下载 Phone、Pad 或 Desktop 压缩包。每次保留 14 天，过期后可以手动重新运行。工作流只读取仓库，图片不提交到 Git 历史。
+main 分支全量构建成功后更新同一个 latest Release，固定下载地址不变。单独渲染设备组只上传 Actions 产物，避免部分更新覆盖完整发布。Actions 产物保留 14 天。只有发布任务具有仓库内容写权限。
 
 | 下载包 | 设备 | PNG 尺寸 |
 | --- | --- | --- |

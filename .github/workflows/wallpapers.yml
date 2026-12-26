@@ -2,7 +2,7 @@ name: Render wallpapers
 on:
   push:
     branches: [main]
-    paths: ['*.py', 'artwork.json', 'requirements.txt', '.github/workflows/wallpapers.yml']
+    paths: ['*.py', 'artwork.json', 'update-wallpapers.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
   workflow_dispatch:
     inputs:
       group:
@@ -68,3 +68,64 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  publish:
+    needs: render
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.group == 'all')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: wallpaper-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: bundles
+      - name: Build archives and check Fish syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fish
+          fish -n update-wallpapers.fish
+          for group in Phone Pad Desktop; do
+            zip -q -0 -j "$group.zip" "bundles/$group/"*.png
+            unzip -tq "$group.zip"
+          done
+          sha256sum Desktop.zip Pad.zip Phone.zip > SHA256SUMS
+      - name: Publish one rolling release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo 'Skipping an outdated build'
+            exit 0
+          fi
+          title='Robola Wallpapers'
+          notes="Desktop · Pad · Phone | PNG | Source: $GITHUB_SHA"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest Desktop.zip Pad.zip Phone.zip update-wallpapers.fish --clobber
+            gh release upload latest SHA256SUMS --clobber
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
+            gh release edit latest --title "$title" --notes "$notes" --latest
+          else
+            gh release create latest --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest \
+              Desktop.zip Pad.zip Phone.zip update-wallpapers.fish SHA256SUMS
+          fi
+          gh release list --limit 10 --json tagName,isLatest
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - name: Verify anonymous Fish download and compare all images
+        if: steps.release.outputs.published == 'true' && github.event.repository.private == false
+        run: |
+          export HOME="$RUNNER_TEMP/anonymous"
+          mkdir -p "$HOME"
+          for attempt in 1 2 3; do
+            if fish update-wallpapers.fish; then break; fi
+            sleep 10
+          done
+          diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
