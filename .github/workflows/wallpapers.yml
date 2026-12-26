@@ -107,6 +107,8 @@ jobs:
           #!/usr/bin/env bash
           set -eu
           while [[ "$1" != "-o" ]]; do shift; done
+          [[ "$PWD" == /tmp/robola-wallpapers.* ]] || exit 1
+          echo "$PWD" > "$HOME/staging-path"
           file=$2
           url=$3
           case "$url" in
@@ -120,6 +122,7 @@ jobs:
           MOCK
           chmod +x "$HOME/bin/curl"
           PATH="$HOME/bin:$PATH" fish update-wallpapers-ghfast.fish
+          test ! -e "$(cat "$HOME/staging-path")"
           diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
       - name: Publish one rolling release
         id: release

@@ -18,10 +18,12 @@ end
 
 set -l root "$HOME/图片/壁纸/robola-wallpapers"
 set -l base https://github.com/gddagdda89/robola-wallpapers/releases/latest/download
-mkdir -p -- "$root"; or exit 1
-set -g wallpaper_stage (mktemp -d "$root/.sync.XXXXXXXX")
+set -g wallpaper_stage (mktemp -d /tmp/robola-wallpapers.XXXXXXXX)
 or exit 1
 function cleanup_wallpapers --on-event fish_exit
+    if set -q wallpaper_pending[1]
+        command rm -f -- "$wallpaper_pending"
+    end
     if set -q wallpaper_stage[1]; and test -d "$wallpaper_stage"
         command rm -rf -- "$wallpaper_stage"
     end
@@ -54,7 +56,12 @@ for group in $groups
     mkdir -p -- "$root/$group"; or exit 1
     for image in "$group"/Robola-Owl-*.png
         if not cmp -s -- "$image" "$root/$image"
-            command mv -fT -- "$image" "$root/$image"; or exit 1
+            # /tmp can be a different filesystem. Rename a completed local copy.
+            set -g wallpaper_pending (mktemp "$root/$group/.wallpaper.XXXXXXXX")
+            or exit 1
+            command cp -- "$image" "$wallpaper_pending"; or exit 1
+            command mv -fT -- "$wallpaper_pending" "$root/$image"; or exit 1
+            set -e wallpaper_pending
             echo "已更新 $image"
         end
     end
