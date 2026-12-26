@@ -8,7 +8,7 @@ from PIL import Image
 
 from check_outputs import read_pixels, validate
 from png10 import quantize, write_png
-from generate import desktop_fade, line_fade
+from generate import desktop_fade, line_fade, render_blocks
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
 from profiles import filename, selected, grouped
 from layout import LAYOUTS
@@ -32,6 +32,22 @@ class WallpaperTests(unittest.TestCase):
                     self.assertGreaterEqual(tw, width)
                     self.assertGreaterEqual(th, height)
                     self.assertAlmostEqual(tw * h / w, th, delta=1)
+
+    def test_background_lightness_across_devices(self):
+        # Use a blank mask so differences in doodle density don't bias the result.
+        levels = []
+        for device, presets in grouped("all"):
+            for _, width, height, _, _, spots, contrast in presets:
+                shape = (192, 108) if height > width else (108, 192)
+                mask = np.zeros(shape, dtype=np.float32)
+                rgb = np.concatenate(list(render_blocks(mask, spots, contrast, device))) / 1023
+                linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+                y = linear @ [.2126, .7152, .0722]
+                lightness = 116 * np.cbrt(y) - 16
+                levels.append([lightness.mean(), *np.percentile(lightness, [5, 50, 95])])
+        spread = np.ptp(levels, axis=0)
+        self.assertLess(spread[0], .5)
+        self.assertLess(spread[1:].max(), 1.5)
 
     def test_phone_status_and_dock(self):
         y = np.linspace(0, 1, 101)[:, None]
