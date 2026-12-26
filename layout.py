@@ -9,7 +9,12 @@ ART = json.loads(Path(__file__).with_name("artwork.json").read_text(encoding="ut
 ICONS = ART["icons"]
 ACCENTS = ART["accents"]
 WIDTH, HEIGHT = 1216, 1792
-DESKTOP_SIZE = (2400, 1400)
+# Canvas size, density relative to the first version, placement budgets.
+LAYOUTS = {
+    "phone": ((1106, 2460), .85, (410, 1200)),
+    "pad": ((2220, 2220), .80, (700, 2060)),
+    "desktop": ((2400, 1400), .75, (450, 1320)),
+}
 UPRIGHT = {"owl", "pig", "cat", "bird"}
 
 
@@ -33,14 +38,14 @@ def distances(points, candidates, size=(WIDTH, HEIGHT)):
     return np.sqrt(dx * dx + dy * dy)
 
 
-def build_tile(*, desktop=False):
-    size = DESKTOP_SIZE if desktop else (WIDTH, HEIGHT)
-    # Larger motifs and 75% of the original screen density need wider gaps.
-    spacing = 1 / (1.10 * np.sqrt(.75)) if desktop else 1.0
+def build_tile(device="phone"):
+    size, density, budgets = LAYOUTS[device]
+    # Compensate for the 10% larger artwork when setting the exclusion radius.
+    spacing = 1 / (1.10 * np.sqrt(density))
     # Independent streams keep layout stable when rendering a subset of devices.
     style = random.Random(506)
     rng = np.random.default_rng(887)
-    passes = [(True, 450), (False, 1320)] if desktop else [(True, 320), (False, 940)]
+    passes = [(True, budgets[0]), (False, budgets[1])]
     points = np.empty((sum(count for _, count in passes), 3))
     labels = []
     usage = dict.fromkeys(ICONS, 0)

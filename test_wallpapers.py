@@ -7,9 +7,10 @@ import numpy as np
 from PIL import Image
 
 from check_outputs import validate
-from generate import desktop_fade
+from generate import desktop_fade, line_fade
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
-from profiles import filename, selected
+from profiles import filename, selected, grouped
+from layout import LAYOUTS
 
 
 class WallpaperTests(unittest.TestCase):
@@ -22,10 +23,31 @@ class WallpaperTests(unittest.TestCase):
             self.assertGreater(width, 3840)
             self.assertGreater(height, 2160)
 
-    def test_desktop_no_repeated_tile(self):
-        for _, width, height, tw, th, *_ in selected("desktop"):
-            self.assertGreaterEqual(tw, width)
-            self.assertGreaterEqual(th, height)
+    def test_full_canvas_without_stretching(self):
+        for group in ("all", "legacy"):
+            for device, presets in grouped(group):
+                w, h = LAYOUTS[device][0]
+                for _, width, height, tw, th, *_ in presets:
+                    self.assertGreaterEqual(tw, width)
+                    self.assertGreaterEqual(th, height)
+                    self.assertAlmostEqual(tw * h / w, th, delta=1)
+
+    def test_phone_status_and_dock(self):
+        y = np.linspace(0, 1, 101)[:, None]
+        fade = line_fade("phone", np.array([.5]), y)
+        np.testing.assert_allclose(fade[[0, 50, 100], 0], [.55, 1, .60])
+        self.assertTrue(np.all(np.diff(fade[:51, 0]) >= 0))
+        self.assertTrue(np.all(np.diff(fade[50:, 0]) <= 0))
+
+    def test_tablet_rotation(self):
+        x = np.linspace(0, 1, 51)[None, :]
+        y = np.linspace(0, 1, 31)[:, None]
+        fade = line_fade("pad", x, y)
+        np.testing.assert_allclose(fade, line_fade("pad", y.T, x.T).T)
+        np.testing.assert_allclose(fade[[0, -1]], .75)
+        np.testing.assert_allclose(fade[:, [0, -1]], .75)
+        self.assertEqual(fade[15, 25], 1)
+
 
     def test_desktop_icon_area(self):
         fade = desktop_fade(np.linspace(0, 1, 101))

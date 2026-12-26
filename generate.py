@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image, PngImagePlugin
 from scipy.ndimage import gaussian_filter
 
-from layout import DESKTOP_SIZE, HEIGHT, ICONS, WIDTH, build_tile
-from profiles import PROFILES, filename, selected
+from layout import ICONS, LAYOUTS, build_tile
+from profiles import PROFILES, filename, grouped
 
 # Each channel has a base, three gradient weights and a line tint.
 PALETTE = [(12, 1, 35, 1, 25), (24, 49, 11, 32, 32), (52, 34, 49, 34, 36)]
@@ -45,27 +45,50 @@ def desktop_fade(x):
     return 0.60 + 0.40 * t * t * (3 - 2 * t)
 
 
-def render(output, source, name, width, height, tile_width, tile_height, spots, contrast, *, desktop=False):
+def smoothstep(value, low, high):
+    t = np.clip((value - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def line_fade(device, x, y):
+    """Modulate only the doodles, never the background or dithering."""
+    if device == "phone":
+        status = .55 + .45 * smoothstep(y, .035, .14)
+        dock = 1 - .40 * smoothstep(y, .79, .92)
+        return status * dock
+    if device == "pad":
+        # Gentle symmetric falloff that stays smooth at the corners.
+        horizontal = smoothstep(np.minimum(x, 1 - x), 0, .14)
+        vertical = smoothstep(np.minimum(y, 1 - y), 0, .14)
+        return .75 + .25 * horizontal * vertical
+    if device == "desktop":
+        return desktop_fade(x)
+    raise ValueError(f"Unknown device: {device}")
+
+
+def render(output, source, name, width, height, tile_width, tile_height, spots, contrast, *, device):
     alpha = source.resize((tile_width, tile_height), Image.Resampling.LANCZOS)
     tile = np.asarray(alpha, dtype=np.float32) / 255
-    columns = np.arange(width)[None, :] % tile_width
+    if tile_width < width or tile_height < height:
+        raise ValueError(f"Canvas too small for {name}")
+    left = 0 if device == "desktop" else (tile_width - width) // 2
+    top = 0 if device == "desktop" else (tile_height - height) // 2
+    tile = tile[top:top + height, left:left + width]
     x = np.arange(width, dtype=np.float32)[None, :] / width
-    if desktop:
-        contrast = contrast * desktop_fade(x)
     rng = np.random.default_rng(77)
     image = Image.new("RGB", (width, height))
     # Keep memory usage bounded. Block height also affects the dither pattern.
     for start in range(0, height, 256):
         stop = min(start + 256, height)
         y = np.arange(start, stop, dtype=np.float32)[:, None] / height
-        mask = tile[np.arange(start, stop)[:, None] % tile_height, columns]
+        mask = tile[start:stop]
         a, b, c = [
             np.exp(-((x - u) / rx) ** 2 - ((y - v) / ry) ** 2)
             for u, v, rx, ry in spots
         ]
         noise = rng.standard_normal(mask.shape, dtype=np.float32)
         noise = 0.8 * (noise - 0.44 * gaussian_filter(noise, 1))
-        ink = mask * contrast * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
+        ink = mask * (contrast * line_fade(device, x, y)) * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
         channels = [
             base + left * a + mid * b + right * c + line * ink + noise
             for base, left, mid, right, line in PALETTE
@@ -88,17 +111,15 @@ def main():
     output = Path("output").resolve()
     output.mkdir(exist_ok=True)
     detail_sheet(output)
-    masks = {}
-    for preset in selected(args.group):
-        desktop = preset in PROFILES["desktop"]
-        if desktop not in masks:
-            width, height = DESKTOP_SIZE if desktop else (WIDTH, HEIGHT)
-            path = output / ("desktop.svg" if desktop else "plumtile.svg")
-            tile = rasterize(path, width, height, build_tile(desktop=desktop), width * 4)
-            with Image.open(tile) as image:
-                masks[desktop] = image.getchannel("A")
-        print("Rendering", preset[:3], flush=True)
-        render(output, masks[desktop], *preset, desktop=desktop)
+    for device, presets in grouped(args.group):
+        width, height = LAYOUTS[device][0]
+        tile = rasterize(output / f"{device}.svg", width, height, build_tile(device), width * 4)
+        with Image.open(tile) as image:
+            alpha = image.getchannel("A")
+        for preset in presets:
+            print("Rendering", preset[:3], flush=True)
+            render(output, alpha, *preset, device=device)
+        alpha.close()
 
 
 if __name__ == "__main__":
