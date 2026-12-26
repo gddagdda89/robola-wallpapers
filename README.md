@@ -4,6 +4,8 @@
 
 用 Python 和 Inkscape 渲染蓝紫渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
+所有正式壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。色彩空间为 sRGB，抖动幅度约为原来的四分之一。缩略图和图标样张仍为 8 位。最终显示精度取决于系统的壁纸处理和显示链路。
+
 ## 下载最新版
 
 [电脑](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Desktop.zip) · [平板](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Pad.zip) · [手机](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Phone.zip)
@@ -67,7 +69,7 @@ python3 -m venv .venv
 
 将两处 all 换成相同的设备组可单独生成和检查。输出在 output/，重复运行会覆盖同名文件。profiles.py 定义设备尺寸、平铺尺寸、渐变光斑与对比度。矢量图形保存在 artwork.json，layout.py 负责无缝排版，generate.py 负责渲染。修改图标时应保留图标名称和顺序，以便复用原有布局。
 
-工作流检查 PNG 完整性、分辨率、颜色模式和对比度。若要在 Inkscape 1.4 下复核新版 MacBook Pro 15 和标准版 Mate 70 壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
+工作流检查 PNG 完整性、分辨率、颜色模式、有效位深、色阶映射和对比度。若要在 Inkscape 1.4 下复核新版 MacBook Pro 15 和标准版 Mate 70 壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
 
 ## 测试
 

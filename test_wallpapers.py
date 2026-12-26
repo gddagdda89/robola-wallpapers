@@ -6,7 +6,8 @@ from xml.etree import ElementTree
 import numpy as np
 from PIL import Image
 
-from check_outputs import validate
+from check_outputs import read_pixels, validate
+from png10 import quantize, write_png
 from generate import desktop_fade, line_fade
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
 from profiles import filename, selected, grouped
@@ -78,6 +79,21 @@ class WallpaperTests(unittest.TestCase):
                 validate(path, 8, 8)
             image.putpixel((0, 0), (255, 255, 255))
             image.save(path)
-            validate(path, 8, 8)
             with self.assertRaises(ValueError):
-                validate(path, 8, 7)
+                validate(path, 8, 8)
+
+    def test_all_ten_bit_levels_survive(self):
+        ramp = np.linspace(0, 255, 1024, dtype=np.float32)
+        block = quantize(np.repeat(ramp[:, None], 3, axis=1).reshape(32, 32, 3))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "ramp.png"
+            write_png(path, 32, 32, [block[:7], block[7:]])
+            validate(path, 32, 32)
+            pixels = read_pixels(path, 32, 32)
+            np.testing.assert_array_equal(pixels >> 6, block)
+            self.assertEqual(np.unique(pixels).size, 1024)
+            with self.assertRaises(ValueError):
+                validate(path, 32, 31)
+            write_png(path, 32, 32, [np.zeros_like(block)])
+            with self.assertRaises(ValueError):
+                validate(path, 32, 32)

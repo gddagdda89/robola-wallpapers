@@ -5,7 +5,9 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, PngImagePlugin
+from PIL import Image
+
+from png10 import quantize, write_png
 from scipy.ndimage import gaussian_filter
 
 from layout import ICONS, LAYOUTS, build_tile
@@ -74,9 +76,18 @@ def render(output, source, name, width, height, tile_width, tile_height, spots, 
     left = 0 if device == "desktop" else (tile_width - width) // 2
     top = 0 if device == "desktop" else (tile_height - height) // 2
     tile = tile[top:top + height, left:left + width]
+    path = output / filename(name, width, height)
+    write_png(path, width, height, render_blocks(tile, spots, contrast, device))
+    # Pillow decodes RGB16 to RGB8. Only use it for the small preview.
+    with Image.open(path) as image:
+        image.thumbnail((768, 670), Image.Resampling.LANCZOS)
+        image.save(output / f"owlproof{name}.png")
+
+
+def render_blocks(tile, spots, contrast, device):
+    height, width = tile.shape
     x = np.arange(width, dtype=np.float32)[None, :] / width
     rng = np.random.default_rng(77)
-    image = Image.new("RGB", (width, height))
     # Keep memory usage bounded. Block height also affects the dither pattern.
     for start in range(0, height, 256):
         stop = min(start + 256, height)
@@ -87,19 +98,13 @@ def render(output, source, name, width, height, tile_width, tile_height, spots, 
             for u, v, rx, ry in spots
         ]
         noise = rng.standard_normal(mask.shape, dtype=np.float32)
-        noise = 0.8 * (noise - 0.44 * gaussian_filter(noise, 1))
+        noise = (0.8 * 255 / 1023) * (noise - 0.44 * gaussian_filter(noise, 1))
         ink = mask * (contrast * line_fade(device, x, y)) * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
         channels = [
             base + left * a + mid * b + right * c + line * ink + noise
             for base, left, mid, right, line in PALETTE
         ]
-        rgb = np.clip(np.rint(np.stack(channels, axis=2)), 0, 255).astype(np.uint8)
-        image.paste(Image.fromarray(rgb), (0, start))
-    meta = PngImagePlugin.PngInfo()
-    meta.add(b"sRGB", bytes([0]))
-    image.save(output / filename(name, width, height), pnginfo=meta, compress_level=3)
-    image.thumbnail((768, 670), Image.Resampling.LANCZOS)
-    image.save(output / f"owlproof{name}.png")
+        yield quantize(np.stack(channels, axis=2))
 
 
 def main():
