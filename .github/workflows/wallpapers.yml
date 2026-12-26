@@ -2,7 +2,7 @@ name: Render wallpapers
 on:
   push:
     branches: [main]
-    paths: ['*.py', 'artwork.json', 'update-wallpapers.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
+    paths: ['*.py', 'artwork.json', 'update-wallpapers*.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
   workflow_dispatch:
     inputs:
       group:
@@ -91,11 +91,36 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fish
           fish -n update-wallpapers.fish
+          fish -n update-wallpapers-ghfast.fish
           for group in Phone Pad Desktop; do
             zip -q -0 -j "$group.zip" "bundles/$group/"*.png
             unzip -tq "$group.zip"
           done
           sha256sum Desktop.zip Pad.zip Phone.zip > SHA256SUMS
+      - name: Test accelerated and fallback downloads
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/ghfast-test"
+          export FIXTURES="$PWD"
+          mkdir -p "$HOME/bin"
+          cat > "$HOME/bin/curl" <<'MOCK'
+          #!/usr/bin/env bash
+          set -eu
+          while [[ "$1" != "-o" ]]; do shift; done
+          file=$2
+          url=$3
+          case "$url" in
+            https://github.com/*/SHA256SUMS) cp "$FIXTURES/SHA256SUMS" "$file" ;;
+            https://ghfast.top/https://github.com/*/Desktop.zip) cp "$FIXTURES/Desktop.zip" "$file" ;;
+            https://ghfast.top/https://github.com/*/Pad.zip) echo stale > "$file" ;;
+            https://ghfast.top/https://github.com/*/Phone.zip) exit 28 ;;
+            https://github.com/*/Pad.zip|https://github.com/*/Phone.zip) cp "$FIXTURES/$file" "$file" ;;
+            *) exit 1 ;;
+          esac
+          MOCK
+          chmod +x "$HOME/bin/curl"
+          PATH="$HOME/bin:$PATH" fish update-wallpapers-ghfast.fish
+          diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
       - name: Publish one rolling release
         id: release
         env:
@@ -109,13 +134,13 @@ jobs:
           title='Robola Wallpapers'
           notes="Desktop · Pad · Phone | PNG | Source: $GITHUB_SHA"
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest Desktop.zip Pad.zip Phone.zip update-wallpapers.fish --clobber
+            gh release upload latest Desktop.zip Pad.zip Phone.zip update-wallpapers.fish update-wallpapers-ghfast.fish --clobber
             gh release upload latest SHA256SUMS --clobber
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
             gh release edit latest --title "$title" --notes "$notes" --latest
           else
             gh release create latest --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest \
-              Desktop.zip Pad.zip Phone.zip update-wallpapers.fish SHA256SUMS
+              Desktop.zip Pad.zip Phone.zip update-wallpapers.fish update-wallpapers-ghfast.fish SHA256SUMS
           fi
           gh release list --limit 10 --json tagName,isLatest
           echo "published=true" >> "$GITHUB_OUTPUT"
@@ -129,3 +154,10 @@ jobs:
             sleep 10
           done
           diff -qr bundles "$HOME/图片/壁纸/robola-wallpapers"
+
+      - name: Verify accelerated script against live release
+        if: steps.release.outputs.published == 'true' && github.event.repository.private == false
+        run: |
+          export HOME="$RUNNER_TEMP/ghfast-live"
+          fish update-wallpapers-ghfast.fish Desktop
+          diff -qr bundles/Desktop "$HOME/图片/壁纸/robola-wallpapers/Desktop"

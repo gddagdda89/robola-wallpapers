@@ -17,6 +17,15 @@ fish update-wallpapers.fish
 
 默认同步到 `~/图片/壁纸/robola-wallpapers/` 下的 Desktop、Pad、Phone。可以单独执行 `fish update-wallpapers.fish Desktop`。脚本先校验所有选中包的 SHA-256，再替换同名 PNG，保留其他文件。
 
+### 可选的 ghfast 加速版
+
+原版全程直连 GitHub。加速版独立运行，先从 GitHub 直连获取 SHA-256 清单，再通过第三方 ghfast.top 下载公开 ZIP。连接失败、速度持续过低或文件校验不通过时，该包自动改为 GitHub 直连。两版的参数和保存目录相同，任选其一即可。
+
+```fish
+curl -fL https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/update-wallpapers-ghfast.fish -o update-wallpapers-ghfast.fish
+fish update-wallpapers-ghfast.fish
+```
+
 ## GitHub Actions
 
 向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
