@@ -43,8 +43,8 @@ for group in $groups
         exit 1
     end
     printf '%s  %s.zip\n' "$hash" "$group" | sha256sum --check -; or exit 1
-    unzip -qj "$group.zip" 'Robola-Owl-*.png' -d "$group"; or exit 1
-    set -l images "$group"/Robola-Owl-*.png
+    unzip -qj "$group.zip" 'Robola-Owl-*.png' 'Robola-Forest-*.png' -d "$group"; or exit 1
+    set -l images "$group"/Robola-*.png
     test (count $images) -gt 0; or exit 1
     for image in $images
         test -s "$image"; and not test -L "$image"; or exit 1
@@ -54,7 +54,7 @@ end
 # Stage every selected archive before replacing any local image.
 for group in $groups
     mkdir -p -- "$root/$group"; or exit 1
-    for image in "$group"/Robola-Owl-*.png
+    for image in "$group"/Robola-*.png
         if not cmp -s -- "$image" "$root/$image"
             # /tmp can be a different filesystem. Rename a completed local copy.
             set -g wallpaper_pending (mktemp "$root/$group/.wallpaper.XXXXXXXX")

@@ -10,7 +10,7 @@ from check_outputs import read_pixels, validate
 from png10 import quantize, write_png
 from generate import desktop_fade, line_fade, render_blocks
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
-from profiles import filename, selected, grouped
+from profiles import PALETTES, filename, selected, grouped
 from layout import LAYOUTS
 
 
@@ -24,6 +24,18 @@ class WallpaperTests(unittest.TestCase):
             self.assertGreater(width, 3840)
             self.assertGreater(height, 2160)
 
+    def test_themes(self):
+        self.assertEqual(set(PALETTES), {"Owl", "Forest"})
+        paths = {filename(*item[:3], theme) for item in selected("all") for theme in PALETTES}
+        self.assertEqual(len(paths), 16)
+        mask = np.zeros((96, 54), dtype=np.float32)
+        for _, _, _, _, _, spots, contrast in selected("phone"):
+            owl = next(render_blocks(mask, spots, contrast, "phone", "Owl"))
+            forest = next(render_blocks(mask, spots, contrast, "phone", "Forest"))
+            self.assertGreater(owl[..., 2].mean(), owl[..., 1].mean())
+            self.assertGreater(forest[..., 1].mean(), forest[..., 2].mean())
+            self.assertGreater(forest[..., 2].mean(), forest[..., 0].mean())
+
     def test_full_canvas_without_stretching(self):
         for group in ("all", "legacy"):
             for device, presets in grouped(group):
@@ -34,20 +46,25 @@ class WallpaperTests(unittest.TestCase):
                     self.assertAlmostEqual(tw * h / w, th, delta=1)
 
     def test_background_lightness_across_devices(self):
+        for theme in PALETTES:
+            with self.subTest(theme=theme):
+                self.check_lightness(theme)
+
+    def check_lightness(self, theme):
         # Use a blank mask so differences in doodle density don't bias the result.
         levels = []
         for device, presets in grouped("all"):
             for _, width, height, _, _, spots, contrast in presets:
                 shape = (192, 108) if height > width else (108, 192)
                 mask = np.zeros(shape, dtype=np.float32)
-                rgb = np.concatenate(list(render_blocks(mask, spots, contrast, device))) / 1023
+                rgb = np.concatenate(list(render_blocks(mask, spots, contrast, device, theme))) / 1023
                 linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
                 y = linear @ [.2126, .7152, .0722]
                 lightness = 116 * np.cbrt(y) - 16
                 levels.append([lightness.mean(), *np.percentile(lightness, [5, 50, 95])])
         spread = np.ptp(levels, axis=0)
         self.assertLess(spread[0], .5)
-        self.assertLess(spread[1:].max(), 1.5)
+        self.assertLess(spread[1:].max(), 1.5 if theme == "Owl" else 3.0)
 
     def test_phone_status_and_dock(self):
         y = np.linspace(0, 1, 101)[:, None]

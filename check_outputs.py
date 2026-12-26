@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from profiles import PROFILES, selected, filename
+from profiles import PALETTES, PROFILES, selected, filename
 
 
 def read_pixels(path, w, h):
@@ -67,6 +67,7 @@ if __name__ == "__main__":
     parser.add_argument('group', choices=['all', *PROFILES], default='all', nargs='?')
     args = parser.parse_args()
     for name, w, h, *_ in selected(args.group):
-        path = Path('output') / filename(name, w, h)
-        validate(path, w, h)
-        print(f"OK {path.name} {w}x{h}")
+        for theme in PALETTES:
+            path = Path("output") / filename(name, w, h, theme)
+            validate(path, w, h)
+            print(f"OK {path.name} {w}x{h}")

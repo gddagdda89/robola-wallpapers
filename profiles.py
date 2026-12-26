@@ -9,6 +9,15 @@ PAD_TILE = (5141, 5141)
 DESKTOP_TILE = (6240, 3640)
 DESKTOP_CONTRAST = .87 * .55
 
+# Each RGB channel has a base, three gradient weights and a line tint.
+PALETTES = {
+    "Owl": [(12, 0, 46, 1, 25), (26, 63, 11, 39, 32), (66, 42, 65, 42, 36)],
+    # Match the Forest sample's 0.803 background gain, leaving line tints intact.
+    "Forest": [(8.030, 9.636, 7.227, 2.409, 26),
+               (32.923, 46.574, 36.938, 27.302, 38),
+               (35.332, 28.908, 35.332, 14.454, 32)],
+}
+
 # Device, width, height, tile width, tile height, gradient, contrast
 PROFILES = {
     "phone": [
@@ -39,6 +48,6 @@ def selected(group):
         yield from presets
 
 
-def filename(name, width, height):
+def filename(name, width, height, theme="Owl"):
     suffix = "2x" if name in ("Mate70", "MacBookPro15", "Mate70ProPlus", "Xiaomi14Pro") else f"{width}x{height}"
-    return f"Robola-Owl-{name}-{suffix}.png"
+    return f"Robola-{theme}-{name}-{suffix}.png"

@@ -2,15 +2,17 @@
 
 **此项目由 AI 维护。**
 
-用 Python 和 Inkscape 渲染蓝紫渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
+用 Python 和 Inkscape 渲染两套渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
-所有壁纸使用标准 sRGB 标记，无需外部 ICC 配置。新版提亮了青蓝和蓝紫渐变，保留原有涂鸦布局和边缘淡化。
+所有壁纸使用标准 sRGB 标记，无需外部 ICC 配置。Owl 使用蓝紫渐变，Forest 松林翡翠使用墨绿、翡翠绿和深青色。两套主题共享涂鸦布局和边缘淡化。
 
 所有正式壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。最终显示精度取决于系统的壁纸处理和显示链路。
 
 ## 下载最新版
 
 [电脑](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Desktop.zip) · [平板](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Pad.zip) · [手机](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Phone.zip)
+
+每个设备包同时包含两套主题，文件名分别以 `Robola-Owl-` 和 `Robola-Forest-` 开头。旧版脚本只会解压 Owl，请先重新下载一次脚本。
 
 在 CachyOS 的 Fish 终端执行以下命令。只需 curl、unzip 和系统常用工具，无需登录 GitHub。
 
@@ -32,7 +34,7 @@ fish update-wallpapers-ghfast.fish
 
 ## GitHub Actions
 
-向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
+向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的 8 种尺寸，每种 2 张，共 16 张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的两张 2432 × 5376 壁纸。
 
 main 分支全量构建成功后更新同一个 latest Release，固定下载地址不变。单独渲染设备组只上传 Actions 产物，避免部分更新覆盖完整发布。Actions 产物保留 14 天。只有发布任务具有仓库内容写权限。
 
@@ -47,9 +49,9 @@ main 分支全量构建成功后更新同一个 latest Release，固定下载地
 
 ## 手机与平板
 
-iPhone 12 可直接使用手机包中的 `Robola-Owl-Mate70ProPlus-2x.png`。
+iPhone 12 可直接使用手机包中的两款 Mate70ProPlus 壁纸。
 
-手机和平板竖屏扩大青蓝和蓝紫渐变的覆盖范围，让画面明度接近横屏。手机和平板都使用完整画布，图案比初版放大约 10%。边缘淡化只作用于涂鸦线条，保留原有蓝紫渐变和抖动。以下比例均相对各自初版。
+手机和平板竖屏扩大渐变的覆盖范围，让画面明度接近横屏。手机和平板都使用完整画布，图案比初版放大约 10%。边缘淡化只作用于涂鸦线条，保留各自的渐变和抖动。以下比例均相对各自初版。
 
 | 设备 | 线条对比度 | 密度目标 | 边缘处理 |
 | --- | --- | --- | --- |
@@ -71,7 +73,7 @@ python3 -m venv .venv
 .venv/bin/python check_outputs.py all
 ```
 
-将两处 all 换成相同的设备组可单独生成和检查。输出在 output/，重复运行会覆盖同名文件。profiles.py 定义设备尺寸、平铺尺寸、渐变光斑与对比度。矢量图形保存在 artwork.json，layout.py 负责无缝排版，generate.py 负责渲染。修改图标时应保留图标名称和顺序，以便复用原有布局。
+将两处 all 换成相同的设备组可单独生成和检查。输出在 output/，重复运行会覆盖同名文件。profiles.py 定义主题配色、设备尺寸、平铺尺寸、渐变光斑与对比度。矢量图形保存在 artwork.json，layout.py 负责无缝排版，generate.py 负责渲染。修改图标时应保留图标名称和顺序，以便复用原有布局。
 
 工作流检查 PNG 完整性、分辨率、颜色模式、sRGB 标记、有效位深、色阶映射和对比度。若要在 Inkscape 1.4 下复核新版 MacBook Pro 15 和标准版 Mate 70 壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
 

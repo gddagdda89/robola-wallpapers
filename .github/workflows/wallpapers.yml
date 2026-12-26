@@ -45,8 +45,8 @@ jobs:
         with:
           name: Phone
           path: |
-            output/Robola-Owl-Mate*.png
-            output/Robola-Owl-Xiaomi*.png
+            output/Robola-*-Mate*.png
+            output/Robola-*-Xiaomi*.png
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -54,7 +54,7 @@ jobs:
         if: env.GROUP == 'all' || env.GROUP == 'pad'
         with:
           name: Pad
-          path: output/Robola-Owl-Pad-*.png
+          path: output/Robola-*-Pad-*.png
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -63,8 +63,8 @@ jobs:
         with:
           name: Desktop
           path: |
-            output/Robola-Owl-Desktop-*.png
-            output/Robola-Owl-MacBook*.png
+            output/Robola-*-Desktop-*.png
+            output/Robola-*-MacBook*.png
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -93,6 +93,9 @@ jobs:
           fish -n update-wallpapers.fish
           fish -n update-wallpapers-ghfast.fish
           for group in Phone Pad Desktop; do
+            for theme in Owl Forest; do
+              compgen -G "bundles/$group/Robola-$theme-*.png" > /dev/null || exit 1
+            done
             zip -q -0 -j "$group.zip" "bundles/$group/"*.png
             unzip -tq "$group.zip"
           done
@@ -138,7 +141,7 @@ jobs:
             exit 0
           fi
           title='Robola Wallpapers'
-          notes="Desktop · Pad · Phone | PNG | Source: $GITHUB_SHA"
+          notes="Owl + Forest | Desktop · Pad · Phone | PNG | Source: $GITHUB_SHA"
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Desktop.zip Pad.zip Phone.zip update-wallpapers.fish update-wallpapers-ghfast.fish --clobber
             gh release upload latest SHA256SUMS --clobber

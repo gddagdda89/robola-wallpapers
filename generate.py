@@ -11,10 +11,8 @@ from scipy.ndimage import gaussian_filter
 
 from layout import ICONS, LAYOUTS, build_tile
 from png10 import quantize, write_png
-from profiles import PROFILES, filename, grouped
+from profiles import PALETTES, PROFILES, filename, grouped
 
-# Each channel has a base, three gradient weights and a line tint.
-PALETTE = [(12, 0, 46, 1, 25), (26, 63, 11, 39, 32), (66, 42, 65, 42, 36)]
 DETAILS = ["owl", "cat", "whale", "pig", "bird", "tent", "party", "gear"]
 
 
@@ -76,16 +74,17 @@ def render(output, source, name, width, height, tile_width, tile_height, spots, 
     left = 0 if device == "desktop" else (tile_width - width) // 2
     top = 0 if device == "desktop" else (tile_height - height) // 2
     tile = tile[top:top + height, left:left + width]
-    path = output / filename(name, width, height)
-    blocks = render_blocks(tile, spots, contrast, device)
-    write_png(path, width, height, blocks)
-    # Pillow decodes RGB16 to RGB8. Only use it for the small preview.
-    with Image.open(path) as image:
-        image.thumbnail((768, 670), Image.Resampling.LANCZOS)
-        image.save(output / f"owlproof{name}.png")
+    for theme in PALETTES:
+        path = output / filename(name, width, height, theme)
+        blocks = render_blocks(tile, spots, contrast, device, theme)
+        write_png(path, width, height, blocks)
+        # Pillow decodes RGB16 to RGB8. Only use it for the small preview.
+        with Image.open(path) as image:
+            image.thumbnail((768, 670), Image.Resampling.LANCZOS)
+            image.save(output / f"{theme.lower()}proof{name}.png")
 
 
-def render_blocks(tile, spots, contrast, device):
+def render_blocks(tile, spots, contrast, device, theme="Owl"):
     height, width = tile.shape
     x = np.arange(width, dtype=np.float32)[None, :] / width
     rng = np.random.default_rng(77)
@@ -103,7 +102,7 @@ def render_blocks(tile, spots, contrast, device):
         ink = mask * (contrast * line_fade(device, x, y)) * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
         channels = [
             base + left * a + mid * b + right * c + line * ink
-            for base, left, mid, right, line in PALETTE
+            for base, left, mid, right, line in PALETTES[theme]
         ]
         yield quantize(np.stack(channels, axis=2) + noise[:, :, None])
 
