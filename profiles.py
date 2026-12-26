@@ -7,13 +7,10 @@ PAD_TILE = (5141, 5141)
 DESKTOP_TILE = (6240, 3640)
 DESKTOP_CONTRAST = .87 * .55
 
-RGB8_DEVICES = {"iPhone12"}
-
 # Device, width, height, tile width, tile height, gradient, contrast
 PROFILES = {
     "phone": [
         ("Mate70ProPlus", 2632, 5664, 2632, 5854, PHONE, PHONE_CONTRAST),
-        ("iPhone12", 1170, 2532, 1170, 2602, PHONE, PHONE_CONTRAST),
         ("Xiaomi14Pro", 2880, 6400, 2880, 6406, PHONE, PHONE_CONTRAST),
     ],
     "pad": [

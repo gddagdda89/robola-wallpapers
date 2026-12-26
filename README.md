@@ -6,8 +6,7 @@
 
 所有壁纸使用标准 sRGB 标记，无需外部 ICC 配置。新版提亮了青蓝和蓝紫渐变，保留原有涂鸦布局和边缘淡化。
 
-- [iPhone 12 兼容版 PNG](https://github.com/gddagdda89/robola-wallpapers/releases/latest/download/Robola-Owl-iPhone12-1170x2532.png) 使用原屏尺寸、每通道 8 位 RGB，单独提供下载，也包含在手机包内。
-- 其余壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。最终显示精度取决于系统的壁纸处理和显示链路。
+所有正式壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。最终显示精度取决于系统的壁纸处理和显示链路。
 
 ## 下载最新版
 
@@ -33,14 +32,13 @@ fish update-wallpapers-ghfast.fish
 
 ## GitHub Actions
 
-向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的九张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
+向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
 
 main 分支全量构建成功后更新同一个 latest Release，固定下载地址不变。单独渲染设备组只上传 Actions 产物，避免部分更新覆盖完整发布。Actions 产物保留 14 天。只有发布任务具有仓库内容写权限。
 
 | 下载包 | 设备 | PNG 尺寸 |
 | --- | --- | --- |
 | Phone | Mate 70 Pro+ | 2632 × 5664 |
-| Phone | iPhone 12 兼容版 | 1170 × 2532 |
 | Phone | 小米 14 Pro | 2880 × 6400 |
 | Pad | 4:3 横屏与竖屏 | 4096 × 3072、3072 × 4096 |
 | Pad | 16:10 横屏与竖屏 | 5120 × 3200、3200 × 5120 |
@@ -48,6 +46,8 @@ main 分支全量构建成功后更新同一个 latest Release，固定下载地
 | Desktop | 16:10 MacBook Pro 15 | 5760 × 3600 |
 
 ## 手机与平板
+
+iPhone 12 可直接使用手机包中的 `Robola-Owl-Mate70ProPlus-2x.png`。
 
 手机和平板都使用完整画布，图案比初版放大约 10%。边缘淡化只作用于涂鸦线条，保留原有蓝紫渐变和抖动。以下比例均相对各自初版。
 

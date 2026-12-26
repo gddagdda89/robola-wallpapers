@@ -8,7 +8,7 @@ from PIL import Image
 
 from check_outputs import read_pixels, validate
 from png10 import quantize, write_png
-from generate import desktop_fade, line_fade, write_rgb8
+from generate import desktop_fade, line_fade
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
 from profiles import filename, selected, grouped
 from layout import LAYOUTS
@@ -17,9 +17,9 @@ from layout import LAYOUTS
 class WallpaperTests(unittest.TestCase):
     def test_profiles(self):
         presets = list(selected("all"))
-        self.assertEqual(len(presets), 9)
-        self.assertEqual(len({filename(*item[:3]) for item in presets}), 9)
-        self.assertEqual([p[1:3] for p in selected("phone")], [(2632, 5664), (1170, 2532), (2880, 6400)])
+        self.assertEqual(len(presets), 8)
+        self.assertEqual(len({filename(*item[:3]) for item in presets}), 8)
+        self.assertEqual([p[1:3] for p in selected("phone")], [(2632, 5664), (2880, 6400)])
         for _, width, height, *_ in selected("desktop"):
             self.assertGreater(width, 3840)
             self.assertGreater(height, 2160)
@@ -82,22 +82,13 @@ class WallpaperTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(path, 8, 8)
 
-    def test_srgb_compatibility(self):
-        ramp = np.arange(256, dtype=np.uint8).reshape(16, 16, 1)
-        rgb = np.repeat(ramp, 3, axis=2)
+    def test_srgb_metadata(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "colors.png"
-            write_rgb8(path, [rgb[:5], rgb[5:]])
-            validate(path, 16, 16, rgb8=True)
+            write_png(path, 8, 8, [np.zeros((8, 8, 3), dtype=np.uint16)])
             with Image.open(path) as image:
                 self.assertEqual(image.info.get("srgb"), 0)
                 self.assertNotIn("icc_profile", image.info)
-                np.testing.assert_array_equal(np.asarray(image), rgb)
-            with self.assertRaises(ValueError):
-                validate(path, 16, 16)
-            write_png(path, 16, 16, [quantize(rgb.astype(np.float32))])
-            with self.assertRaises(ValueError):
-                validate(path, 16, 16, rgb8=True)
 
     def test_all_ten_bit_levels_survive(self):
         ramp = np.linspace(0, 255, 1024, dtype=np.float32)
