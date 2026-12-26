@@ -1,3 +1,5 @@
+import argparse
+from profiles import selected, filename, PROFILES
 from pathlib import Path
 from scipy.ndimage import gaussian_filter
 import numpy as np, random, subprocess
@@ -93,6 +95,9 @@ icons[36] = p('M-22 -4Q-20 -28 2 -22Q14 -19 16 -2Q17 6 29 4Q27 18 0 19Q-24 19 -2
 # Render the seamless tile and export both device sizes.
 if __name__ == "__main__":
     import os
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--group', choices=['all', *PROFILES], default='all')
+    args = parser.parse_args()
     output = Path("output")
     output.mkdir(exist_ok=True)
     os.chdir(output)
@@ -161,8 +166,9 @@ if __name__ == "__main__":
             im.paste(Image.fromarray(np.rint(rgb).astype('uint8')), (0, i))
         meta = PngImagePlugin.PngInfo()
         meta.add(b'sRGB', bytes([0]))
-        im.save('Robola-Owl-' + name + '-2x.png', pnginfo=meta, compress_level=3)
+        im.save(filename(name, w, h), pnginfo=meta, compress_level=3)
         im.thumbnail((768, 670), Image.Resampling.LANCZOS)
         im.save('owlproof' + name + '.png')
-    render('Mate70', 2432, 5376, 2432, 3584, [(0.04, 0.19, 0.8, 0.24), (1, 0.54, 0.88, 0.31), (0.06, 0.84, 0.85, 0.21)], 1)
-    render('MacBookPro15', 5760, 3600, 2880, 4244, [(0.18, 0.25, 0.44, 0.58), (0.82, 0.51, 0.49, 0.61), (0.28, 0.98, 0.43, 0.4)], 0.87)
+    for preset in selected(args.group):
+        print("Rendering", preset[:3], flush=True)
+        render(*preset)

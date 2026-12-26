@@ -1,0 +1,68 @@
+name: Render wallpapers
+on:
+  push:
+    branches: [main]
+    paths: ['*.py', 'requirements.txt', '.github/workflows/wallpapers.yml']
+  workflow_dispatch:
+    inputs:
+      group:
+        description: Device group
+        type: choice
+        options: [all, phone, pad, desktop, legacy]
+        default: all
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GROUP: ${{ inputs.group || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends inkscape
+          python -m pip install -r requirements.txt
+      - name: Render and validate
+        run: |
+          python generate.py --group "$GROUP"
+          python check_outputs.py "$GROUP"
+      - uses: actions/upload-artifact@v4
+        if: env.GROUP == 'all' || env.GROUP == 'phone' || env.GROUP == 'legacy'
+        with:
+          name: Phone
+          path: |
+            output/Robola-Owl-Mate*.png
+            output/Robola-Owl-Xiaomi*.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: env.GROUP == 'all' || env.GROUP == 'pad'
+        with:
+          name: Pad
+          path: output/Robola-Owl-Pad-*.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: env.GROUP == 'all' || env.GROUP == 'desktop'
+        with:
+          name: Desktop
+          path: |
+            output/Robola-Owl-Desktop-*.png
+            output/Robola-Owl-MacBook*.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

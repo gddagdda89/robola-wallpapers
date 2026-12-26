@@ -1,29 +1,33 @@
 # Robola Wallpapers
 
-用 Python 和 Inkscape 生成蓝紫渐变壁纸。内置 44 种矢量涂鸦和 11 种小装饰，包括猫头鹰、小水母、路由器和魔法帽。采用固定随机种子排版，渐变中加入轻微抖动以减轻色带。
+用 Python 和 Inkscape 渲染蓝紫渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
-## 运行
+## GitHub Actions
 
-测试环境使用 Python 3.12 和 Inkscape 1.4。先确保终端能执行 `inkscape --version`。在项目根目录运行以下命令。
+向 main 推送根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
+
+进入运行详情，在 Artifacts 下载 Phone、Pad 或 Desktop 压缩包。每次保留 14 天，过期后可以手动重新运行。工作流只读取仓库，图片不提交到 Git 历史。
+
+| 下载包 | 设备 | PNG 尺寸 |
+| --- | --- | --- |
+| Phone | Mate 70 Pro+ | 2632 × 5664 |
+| Phone | 小米 14 Pro | 2880 × 6400 |
+| Pad | 4:3 横屏与竖屏 | 4096 × 3072、3072 × 4096 |
+| Pad | 16:10 横屏与竖屏 | 5120 × 3200、3200 × 5120 |
+| Desktop | 16:9 | 6144 × 3456 |
+| Desktop | 16:10 MacBook Pro 15 | 5760 × 3600 |
+
+## 本地运行
+
+使用 Python 3.12，先确保能执行 `inkscape --version`。在项目根目录运行以下命令。
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python generate.py
+.venv/bin/python generate.py --group all
+.venv/bin/python check_outputs.py all
 ```
 
-## 输出
+将两处 all 换成相同的设备组可单独生成和检查。输出在 output/，重复运行会覆盖同名文件。profiles.py 定义设备尺寸、平铺尺寸、渐变光斑与对比度。generate.py 包含矢量图标、排版和渲染逻辑。
 
-程序在当前目录下的 `output/` 生成文件，重复运行会覆盖同名输出。
-
-| 文件 | 尺寸 |
-| --- | --- |
-| Robola-Owl-Mate70-2x.png | 2432 × 5376 |
-| Robola-Owl-MacBookPro15-2x.png | 5760 × 3600 |
-| Robola-Owl-Details.png | 1120 × 560 |
-
-目录中还包含预览图和可编辑的 SVG 图案。运行 `.venv/bin/python verify.py` 可核对两张壁纸的尺寸和像素。不同版本的 Inkscape 可能造成边缘像素差异。
-
-## 自定义
-
-在 `generate.py` 中修改 `icons` 和 `mini` 可替换图案。末尾的 `render` 调用依次指定设备名、输出宽高、图案平铺宽高、三个渐变光斑的位置与范围，以及涂鸦对比度。修改参数后，原版像素校验将不再匹配。
+工作流检查 PNG 完整性、分辨率、颜色模式和对比度。若要在 Inkscape 1.4 下复核早期两张壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
