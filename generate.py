@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, PngImagePlugin
 from scipy.ndimage import gaussian_filter
 
-from layout import HEIGHT, ICONS, WIDTH, build_tile
+from layout import DESKTOP_SIZE, HEIGHT, ICONS, WIDTH, build_tile
 from profiles import PROFILES, filename, selected
 
 # Each channel has a base, three gradient weights and a line tint.
@@ -39,11 +39,19 @@ def detail_sheet(output: Path):
         background.save(output / "Robola-Owl-Details.png")
 
 
-def render(output, source, name, width, height, tile_width, tile_height, spots, contrast):
+def desktop_fade(x):
+    """Keep filenames clear on the left, then ease into normal line contrast."""
+    t = np.clip((x - 0.17) / 0.21, 0, 1)
+    return 0.60 + 0.40 * t * t * (3 - 2 * t)
+
+
+def render(output, source, name, width, height, tile_width, tile_height, spots, contrast, *, desktop=False):
     alpha = source.resize((tile_width, tile_height), Image.Resampling.LANCZOS)
     tile = np.asarray(alpha, dtype=np.float32) / 255
     columns = np.arange(width)[None, :] % tile_width
     x = np.arange(width, dtype=np.float32)[None, :] / width
+    if desktop:
+        contrast = contrast * desktop_fade(x)
     rng = np.random.default_rng(77)
     image = Image.new("RGB", (width, height))
     # Keep memory usage bounded. Block height also affects the dither pattern.
@@ -80,12 +88,17 @@ def main():
     output = Path("output").resolve()
     output.mkdir(exist_ok=True)
     detail_sheet(output)
-    tile = rasterize(output / "plumtile.svg", WIDTH, HEIGHT, build_tile(), 4864)
-    with Image.open(tile) as image:
-        alpha = image.getchannel("A")
+    masks = {}
     for preset in selected(args.group):
+        desktop = preset in PROFILES["desktop"]
+        if desktop not in masks:
+            width, height = DESKTOP_SIZE if desktop else (WIDTH, HEIGHT)
+            path = output / ("desktop.svg" if desktop else "plumtile.svg")
+            tile = rasterize(path, width, height, build_tile(desktop=desktop), width * 4)
+            with Image.open(tile) as image:
+                masks[desktop] = image.getchannel("A")
         print("Rendering", preset[:3], flush=True)
-        render(output, alpha, *preset)
+        render(output, masks[desktop], *preset, desktop=desktop)
 
 
 if __name__ == "__main__":

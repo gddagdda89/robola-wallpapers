@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 from check_outputs import validate
+from generate import desktop_fade
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
 from profiles import filename, selected
 
@@ -20,6 +21,17 @@ class WallpaperTests(unittest.TestCase):
         for _, width, height, *_ in selected("desktop"):
             self.assertGreater(width, 3840)
             self.assertGreater(height, 2160)
+
+    def test_desktop_no_repeated_tile(self):
+        for _, width, height, tw, th, *_ in selected("desktop"):
+            self.assertGreaterEqual(tw, width)
+            self.assertGreaterEqual(th, height)
+
+    def test_desktop_icon_area(self):
+        fade = desktop_fade(np.linspace(0, 1, 101))
+        np.testing.assert_allclose(fade[:18], .60)
+        np.testing.assert_allclose(fade[38:], 1)
+        self.assertTrue(np.all(np.diff(fade) >= 0))
 
     def test_artwork(self):
         for fragment in [*ICONS.values(), *ACCENTS]:
