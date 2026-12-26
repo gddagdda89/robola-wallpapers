@@ -2,7 +2,7 @@ name: Render wallpapers
 on:
   push:
     branches: [main]
-    paths: ['*.py', 'artwork.json', 'DisplayP3.icc', 'update-wallpapers*.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
+    paths: ['*.py', 'artwork.json', 'update-wallpapers*.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
   workflow_dispatch:
     inputs:
       group:
@@ -47,6 +47,7 @@ jobs:
           path: |
             output/Robola-Owl-Mate*.png
             output/Robola-Owl-Xiaomi*.png
+            output/Robola-Owl-iPhone*.png
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -137,16 +138,17 @@ jobs:
             echo 'Skipping an outdated build'
             exit 0
           fi
+          iphone="bundles/Phone/Robola-Owl-iPhone12-1170x2532.png"
           title='Robola Wallpapers'
           notes="Desktop · Pad · Phone | PNG | Source: $GITHUB_SHA"
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest Desktop.zip Pad.zip Phone.zip update-wallpapers.fish update-wallpapers-ghfast.fish --clobber
+            gh release upload latest Desktop.zip Pad.zip Phone.zip "$iphone" update-wallpapers.fish update-wallpapers-ghfast.fish --clobber
             gh release upload latest SHA256SUMS --clobber
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
             gh release edit latest --title "$title" --notes "$notes" --latest
           else
             gh release create latest --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest \
-              Desktop.zip Pad.zip Phone.zip update-wallpapers.fish update-wallpapers-ghfast.fish SHA256SUMS
+              Desktop.zip Pad.zip Phone.zip "$iphone" update-wallpapers.fish update-wallpapers-ghfast.fish SHA256SUMS
           fi
           gh release list --limit 10 --json tagName,isLatest
           echo "published=true" >> "$GITHUB_OUTPUT"
@@ -161,6 +163,9 @@ jobs:
             sleep 10
           done
           diff -qr "$GITHUB_WORKSPACE/bundles" .
+          iphone=Robola-Owl-iPhone12-1170x2532.png
+          curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$iphone" -o "$RUNNER_TEMP/$iphone"
+          cmp "Phone/$iphone" "$RUNNER_TEMP/$iphone"
 
       - name: Verify accelerated script against live release
         if: steps.release.outputs.published == 'true' && github.event.repository.private == false

@@ -8,8 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from png10 import DISPLAY_P3
-from profiles import PROFILES, selected, filename
+from profiles import PROFILES, RGB8_DEVICES, selected, filename
 
 
 def read_pixels(path, w, h):
@@ -39,13 +38,22 @@ def read_pixels(path, w, h):
     return rows[:, 1:].view(">u2").reshape(h, w, 3)
 
 
-def validate(path: Path, w: int, h: int):
+def validate(path: Path, w: int, h: int, *, rgb8=False):
     with Image.open(path) as im:
         if im.format != "PNG" or im.mode != "RGB" or im.size != (w, h):
             raise ValueError(f"Invalid image: {path}")
-        if im.info.get("icc_profile") != DISPLAY_P3 or "srgb" in im.info:
-            raise ValueError(f"Expected embedded Display P3 profile: {path}")
+        if im.info.get("srgb") != 0 or "icc_profile" in im.info:
+            raise ValueError(f"Expected standard sRGB without ICC: {path}")
         im.verify()
+    if rgb8:
+        with path.open("rb") as stream:
+            stream.seek(24)
+            if stream.read(5) != bytes([8, 2, 0, 0, 0]):
+                raise ValueError(f"Expected non-interlaced RGB8: {path}")
+        with Image.open(path) as im:
+            if any(high - low < 10 for low, high in im.getextrema()):
+                raise ValueError(f"Insufficient contrast: {path}")
+            return hashlib.sha256(im.tobytes()).hexdigest()
     pixels = read_pixels(path, w, h)
     digest = hashlib.sha256()
     used = np.zeros(65536, dtype=bool)
@@ -69,5 +77,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for name, w, h, *_ in selected(args.group):
         path = Path('output') / filename(name, w, h)
-        validate(path, w, h)
+        validate(path, w, h, rgb8=name in RGB8_DEVICES)
         print(f"OK {path.name} {w}x{h}")

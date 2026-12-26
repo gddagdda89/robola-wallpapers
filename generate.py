@@ -5,16 +5,16 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from scipy.ndimage import gaussian_filter
 
 from layout import ICONS, LAYOUTS, build_tile
 from png10 import quantize, write_png
-from profiles import PROFILES, filename, grouped
+from profiles import PROFILES, RGB8_DEVICES, filename, grouped
 
 # Each channel has a base, three gradient weights and a line tint.
-PALETTE = [(12, 1, 35, 1, 25), (24, 49, 11, 32, 32), (52, 34, 49, 34, 36)]
+PALETTE = [(12, 0, 46, 1, 25), (26, 63, 11, 39, 32), (66, 42, 65, 42, 36)]
 DETAILS = ["owl", "cat", "whale", "pig", "bird", "tent", "party", "gear"]
 
 
@@ -77,32 +77,27 @@ def render(output, source, name, width, height, tile_width, tile_height, spots, 
     top = 0 if device == "desktop" else (tile_height - height) // 2
     tile = tile[top:top + height, left:left + width]
     path = output / filename(name, width, height)
-    write_png(path, width, height, render_blocks(tile, spots, contrast, device))
+    if name in RGB8_DEVICES:
+        blocks = render_blocks(tile, spots, contrast, device, noise_scale=0.55)
+        write_rgb8(path, blocks)
+    else:
+        blocks = render_blocks(tile, spots, contrast, device, noise_scale=0.8 * 255 / 1023)
+        write_png(path, width, height, (quantize(block) for block in blocks))
     # Pillow decodes RGB16 to RGB8. Only use it for the small preview.
     with Image.open(path) as image:
         image.thumbnail((768, 670), Image.Resampling.LANCZOS)
         image.save(output / f"owlproof{name}.png")
 
 
-# Linear sRGB -> XYZ D65 -> linear Display P3. Both use the sRGB transfer curve.
-SRGB_TO_P3 = np.array([
-    [.82246197, .17753803, 0],
-    [.03319420, .96680580, 0],
-    [.01708263, .07239744, .91051993],
-], dtype=np.float32)
+def write_rgb8(path, blocks):
+    """Write a native RGB8 PNG without ICC, alpha or significant-bit overrides."""
+    rows = [np.clip(np.rint(block), 0, 255).astype(np.uint8) for block in blocks]
+    meta = PngImagePlugin.PngInfo()
+    meta.add(b"sRGB", bytes([0]))
+    Image.fromarray(np.concatenate(rows)).save(path, pnginfo=meta)
 
 
-def to_display_p3(rgb):
-    """Preserve the palette's appearance before dithering and quantization."""
-    encoded = np.clip(rgb / 255, 0, 1)
-    linear = np.where(encoded <= .04045, encoded / 12.92,
-                      ((encoded + .055) / 1.055) ** 2.4)
-    p3 = linear @ SRGB_TO_P3.T
-    return 255 * np.where(p3 <= .0031308, 12.92 * p3,
-                          1.055 * p3 ** (1 / 2.4) - .055)
-
-
-def render_blocks(tile, spots, contrast, device):
+def render_blocks(tile, spots, contrast, device, *, noise_scale):
     height, width = tile.shape
     x = np.arange(width, dtype=np.float32)[None, :] / width
     rng = np.random.default_rng(77)
@@ -116,14 +111,13 @@ def render_blocks(tile, spots, contrast, device):
             for u, v, rx, ry in spots
         ]
         noise = rng.standard_normal(mask.shape, dtype=np.float32)
-        noise = (0.8 * 255 / 1023) * (noise - 0.44 * gaussian_filter(noise, 1))
+        noise = noise_scale * (noise - 0.44 * gaussian_filter(noise, 1))
         ink = mask * (contrast * line_fade(device, x, y)) * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
         channels = [
             base + left * a + mid * b + right * c + line * ink
             for base, left, mid, right, line in PALETTE
         ]
-        rgb = to_display_p3(np.stack(channels, axis=2))
-        yield quantize(rgb + noise[:, :, None])
+        yield np.stack(channels, axis=2) + noise[:, :, None]
 
 
 def main():

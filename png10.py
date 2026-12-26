@@ -1,11 +1,9 @@
 """Encode 10 significant bits per RGB channel in a standard 16-bit PNG."""
 import struct
 import zlib
-from pathlib import Path
 
 import numpy as np
 
-DISPLAY_P3 = Path(__file__).with_name("DisplayP3.icc").read_bytes()
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 SIGNIFICANT_BITS = bytes([10, 10, 10])
 # Scale to the full PNG range, preserving the source code in the top ten bits.
@@ -29,7 +27,7 @@ def write_png(path, width, height, blocks):
         stream.write(SIGNATURE)
         chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 16, 2, 0, 0, 0))
         chunk(b"sBIT", SIGNIFICANT_BITS)
-        chunk(b"iCCP", b"Display P3\x00\x00" + zlib.compress(DISPLAY_P3))
+        chunk(b"sRGB", bytes([0]))
         compressor = zlib.compressobj(3)
         count = 0
         for block in blocks:
