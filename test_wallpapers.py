@@ -1,14 +1,15 @@
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageCms
 
 from check_outputs import read_pixels, validate
 from png10 import quantize, write_png
-from generate import desktop_fade, line_fade
+from generate import desktop_fade, line_fade, to_display_p3
 from layout import ACCENTS, HEIGHT, ICONS, WIDTH, build_tile, distances
 from profiles import filename, selected, grouped
 from layout import LAYOUTS
@@ -81,6 +82,23 @@ class WallpaperTests(unittest.TestCase):
             image.save(path)
             with self.assertRaises(ValueError):
                 validate(path, 8, 8)
+
+    def test_display_p3_matches_color_management(self):
+        # Compare the floating-point conversion against Little CMS on an RGB grid.
+        grid = np.indices((8, 8, 8)).reshape(3, -1).T * (255 / 7)
+        rgb = np.rint(grid).astype(np.uint8).reshape(1, -1, 3)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "colors.png"
+            write_png(path, rgb.shape[1], 1, [quantize(to_display_p3(rgb))])
+            with Image.open(path) as im:
+                self.assertNotIn("srgb", im.info)
+                profile = ImageCms.ImageCmsProfile(BytesIO(im.info["icc_profile"]))
+                self.assertEqual(profile.profile.profile_description, "Display P3")
+            target = ImageCms.profileToProfile(
+                Image.fromarray(rgb), ImageCms.createProfile("sRGB"), profile
+            )
+            actual = read_pixels(path, rgb.shape[1], 1) / 257
+            np.testing.assert_allclose(actual, np.asarray(target), atol=1)
 
     def test_all_ten_bit_levels_survive(self):
         ramp = np.linspace(0, 255, 1024, dtype=np.float32)

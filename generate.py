@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from png10 import quantize, write_png
 from scipy.ndimage import gaussian_filter
 
 from layout import ICONS, LAYOUTS, build_tile
+from png10 import quantize, write_png
 from profiles import PROFILES, filename, grouped
 
 # Each channel has a base, three gradient weights and a line tint.
@@ -84,6 +84,24 @@ def render(output, source, name, width, height, tile_width, tile_height, spots, 
         image.save(output / f"owlproof{name}.png")
 
 
+# Linear sRGB -> XYZ D65 -> linear Display P3. Both use the sRGB transfer curve.
+SRGB_TO_P3 = np.array([
+    [.82246197, .17753803, 0],
+    [.03319420, .96680580, 0],
+    [.01708263, .07239744, .91051993],
+], dtype=np.float32)
+
+
+def to_display_p3(rgb):
+    """Preserve the palette's appearance before dithering and quantization."""
+    encoded = np.clip(rgb / 255, 0, 1)
+    linear = np.where(encoded <= .04045, encoded / 12.92,
+                      ((encoded + .055) / 1.055) ** 2.4)
+    p3 = linear @ SRGB_TO_P3.T
+    return 255 * np.where(p3 <= .0031308, 12.92 * p3,
+                          1.055 * p3 ** (1 / 2.4) - .055)
+
+
 def render_blocks(tile, spots, contrast, device):
     height, width = tile.shape
     x = np.arange(width, dtype=np.float32)[None, :] / width
@@ -101,10 +119,11 @@ def render_blocks(tile, spots, contrast, device):
         noise = (0.8 * 255 / 1023) * (noise - 0.44 * gaussian_filter(noise, 1))
         ink = mask * (contrast * line_fade(device, x, y)) * (0.87 + 0.12 * a + 0.1 * b + 0.12 * c)
         channels = [
-            base + left * a + mid * b + right * c + line * ink + noise
+            base + left * a + mid * b + right * c + line * ink
             for base, left, mid, right, line in PALETTE
         ]
-        yield quantize(np.stack(channels, axis=2))
+        rgb = to_display_p3(np.stack(channels, axis=2))
+        yield quantize(rgb + noise[:, :, None])
 
 
 def main():

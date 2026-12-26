@@ -2,7 +2,7 @@ name: Render wallpapers
 on:
   push:
     branches: [main]
-    paths: ['*.py', 'artwork.json', 'update-wallpapers*.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
+    paths: ['*.py', 'artwork.json', 'DisplayP3.icc', 'update-wallpapers*.fish', 'requirements.txt', '.github/workflows/wallpapers.yml']
   workflow_dispatch:
     inputs:
       group:

@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from png10 import DISPLAY_P3
 from profiles import PROFILES, selected, filename
 
 
@@ -42,6 +43,8 @@ def validate(path: Path, w: int, h: int):
     with Image.open(path) as im:
         if im.format != "PNG" or im.mode != "RGB" or im.size != (w, h):
             raise ValueError(f"Invalid image: {path}")
+        if im.info.get("icc_profile") != DISPLAY_P3 or "srgb" in im.info:
+            raise ValueError(f"Expected embedded Display P3 profile: {path}")
         im.verify()
     pixels = read_pixels(path, w, h)
     digest = hashlib.sha256()

@@ -4,7 +4,9 @@
 
 用 Python 和 Inkscape 渲染蓝紫渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
-所有正式壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。色彩空间为 sRGB，抖动幅度约为原来的四分之一。缩略图和图标样张仍为 8 位。最终显示精度取决于系统的壁纸处理和显示链路。
+所有正式壁纸从浮点渐变直接量化到每通道 10 位（1024 级），按 PNG 规范扩展到 16 位 RGB 并写入 sBIT (10, 10, 10)。看图工具可能显示 16 位或 48 位 RGB。每张正式壁纸都嵌入 Display P3 ICC 配置，抖动幅度约为原来的四分之一。缩略图和图标样张仍为 8 位。最终显示精度取决于系统的壁纸处理和显示链路。
+
+渲染器在线性空间将原 sRGB 配色转换为 Display P3，再进行抖动和量化，保持原有蓝紫色调。DisplayP3.icc 使用 Little CMS 生成，采用 D65 白点、P3 三原色和 sRGB 传递曲线。忽略 ICC 配置的软件可能出现色差。
 
 ## 下载最新版
 
@@ -30,7 +32,7 @@ fish update-wallpapers-ghfast.fish
 
 ## GitHub Actions
 
-向 main 推送 artwork.json、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
+向 main 推送 artwork.json、DisplayP3.icc、根目录 Python 文件、requirements.txt 或壁纸工作流的更改，会自动生成下表中的八张壁纸。也可以在 [Render wallpapers](https://github.com/gddagdda89/robola-wallpapers/actions/workflows/wallpapers.yml) 中选择 Run workflow，选取 all、phone、pad 或 desktop。legacy 单独生成标准版 Mate 70 的 2432 × 5376 壁纸。
 
 main 分支全量构建成功后更新同一个 latest Release，固定下载地址不变。单独渲染设备组只上传 Actions 产物，避免部分更新覆盖完整发布。Actions 产物保留 14 天。只有发布任务具有仓库内容写权限。
 
@@ -69,7 +71,7 @@ python3 -m venv .venv
 
 将两处 all 换成相同的设备组可单独生成和检查。输出在 output/，重复运行会覆盖同名文件。profiles.py 定义设备尺寸、平铺尺寸、渐变光斑与对比度。矢量图形保存在 artwork.json，layout.py 负责无缝排版，generate.py 负责渲染。修改图标时应保留图标名称和顺序，以便复用原有布局。
 
-工作流检查 PNG 完整性、分辨率、颜色模式、有效位深、色阶映射和对比度。若要在 Inkscape 1.4 下复核新版 MacBook Pro 15 和标准版 Mate 70 壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
+工作流检查 PNG 完整性、分辨率、颜色模式、Display P3 配置、有效位深、色阶映射和对比度。若要在 Inkscape 1.4 下复核新版 MacBook Pro 15 和标准版 Mate 70 壁纸的像素，依次生成 desktop 和 legacy 后执行 `.venv/bin/python verify.py`。渲染器版本变化可能影响抗锯齿像素。
 
 ## 测试
 

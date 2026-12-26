@@ -1,7 +1,7 @@
 from pathlib import Path
 from check_outputs import validate
 
-EXPECTED = {'Robola-Owl-MacBookPro15-2x.png': ((5760, 3600), '2628e800790cafef3b8e032bfe360519f9cf9c010e73cef4e98e6bb5eea636b5'), 'Robola-Owl-Mate70-2x.png': ((2432, 5376), 'dc5eef5aad527febabd26c41dc99bd65f7a0e6189d9bc78e2f0246078c68b486')}
+EXPECTED = {'Robola-Owl-MacBookPro15-2x.png': ((5760, 3600), '722e2d58327a908dc0c3ed6459a7da5d27f58fb2ef8c91f7ed3d6f9bb7287748'), 'Robola-Owl-Mate70-2x.png': ((2432, 5376), '5ea21db39093ed243bd933e3263d7aa29998a64a736ccc23e78580c1793bbfbc')}
 if __name__ == "__main__":
     for name, (size, expected) in EXPECTED.items():
         if validate(Path("output") / name, *size) != expected:
