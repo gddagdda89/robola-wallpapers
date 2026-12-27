@@ -2,6 +2,10 @@
 
 **此项目由 AI 维护。**
 
+| Owl · 蓝紫渐变 | Forest · 松林翡翠 |
+| :---: | :---: |
+| [![Owl 蓝紫渐变桌面壁纸](docs/owl.webp)](docs/owl.webp) | [![Forest 青绿渐变桌面壁纸](docs/forest.webp)](docs/forest.webp) |
+
 用 Python 和 Inkscape 渲染两套渐变壁纸。44 种主涂鸦和 11 种小装饰采用固定种子排版，渐变加入轻微抖动以减轻色带。
 
 所有壁纸使用标准 sRGB 标记，无需外部 ICC 配置。Owl 使用蓝紫渐变，Forest 松林翡翠使用墨绿、翡翠绿和深青色。两套主题共享涂鸦布局和边缘淡化。
